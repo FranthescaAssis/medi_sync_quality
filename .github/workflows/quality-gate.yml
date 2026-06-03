@@ -1,0 +1,49 @@
+name: Quality Gate — MediSync
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  quality-gate:
+    name: Lint + Testes + Cobertura
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      # 1. Checkout do código
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      # 2. Setup do ambiente Node.js
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+
+      # 3. Instalação de dependências
+      - name: Instalar dependências
+        run: npm ci
+
+      # 4. Análise estática — ESLint
+      - name: Executar Linter (ESLint)
+        run: npm run lint
+
+      # 5. Testes unitários + cobertura de código
+      - name: Executar Testes Unitários (Jest)
+        run: npm test -- --coverage --coverageThreshold='{"global":{"lines":60,"functions":60,"branches":60}}'
+
+      # 6. Upload do relatório de cobertura como artefato
+      - name: Publicar relatório de cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: backend/coverage/lcov-report/
+          retention-days: 7
